@@ -39,6 +39,21 @@ func TestQueryTraceIgnoreResourceAttributes(t *testing.T) {
 			expectedMetrics: traceMetrics{requested: 1},
 		},
 		{
+			// The generated trace has k8s.pod.name itself; the collector replaces its value.
+			name:   "ignored attribute is in the expected trace too",
+			ignore: flagext.StringSlice{"k8s.pod.name"},
+			traceOperation: func(trace *tempopb.Trace) {
+				for _, rs := range trace.ResourceSpans {
+					for _, kv := range rs.Resource.Attributes {
+						if kv.Key == "k8s.pod.name" {
+							kv.Value = &v1_common.AnyValue{Value: &v1_common.AnyValue_StringValue{StringValue: "set-by-collector"}}
+						}
+					}
+				}
+			},
+			expectedMetrics: traceMetrics{requested: 1},
+		},
+		{
 			// Set on a vulture whose traces don't go through the collector that adds the attribute.
 			name:            "ignored attribute isn't in the queried trace",
 			ignore:          flagext.StringSlice{"environment"},

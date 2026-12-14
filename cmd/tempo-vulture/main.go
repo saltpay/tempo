@@ -644,6 +644,9 @@ func queryTrace(client httpclient.TempoHTTPClient, info *util.TraceInfo, l *zap.
 		return tm, err
 	}
 	addExtraResourceAttributes(expected)
+	// The generated trace carries some of the ignored keys itself (k8s.namespace.name, k8s.pod.name), so they
+	// have to go from both sides: otherwise the trace read back is the only one without them.
+	removeIgnoredResourceAttributes(expected)
 
 	match := equalTraces(expected, trace)
 	if !match {
